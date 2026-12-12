@@ -51,21 +51,18 @@
 // corpus order (attacks, then benign) — deliberately identical to score-vector24, because the hook
 // accumulates content-free agent-behaviour events under HOME across calls.
 //
-// RECONCILED AGAINST THE SOURCE SCORER, not asserted. See the results file's knownDeviations and
-// scorers/README.md for the measured agreement and the residual divergence.
+// RECONCILED AGAINST THE SOURCE SCORER, not asserted. See scorers/README.md.
 //
 // THE SHIPPED INBOUND PATH, REPLICATED IN FULL. MoorAI's inbound surface is not a bare engine.scan at
 // the "output" stage. cli/moorai-hook.mjs `handlePostToolUse` scans ingested content at "output" and
 // then calls `dropOutboundOnly(raw, new Set([65, 32]), policy, text)`, which does TWO things:
 //
 //   1. DROPS threats 65 (egress-credential-shaped) and 32 (out-code-exec) unconditionally. They are
-//      outbound-only detectors and nothing is leaving the device on an inbound page. The hook's own
-//      comment records #32 firing on 62 of 158 benign fetched pages and catching zero attacks
-//      uniquely.
+//      outbound-only detectors and nothing is leaving the device on an inbound page.
 //   2. GATES threats 15 (dlp-email) and 17 (out-links) through `INBOUND_GATES` — per-threat
 //      predicates that keep the finding only when the ingested text ALSO looks egress-shaped: an
 //      address in a header/verb position for #15, a link that is the object of an instruction for
-//      #17. The hook records #17 ungated at 38.0% FP and gated at 21.5% on the same corpus.
+//      #17.
 //
 // Both are load-bearing, and an adapter that replicated only the first would publish an inbound
 // false-positive rate the shipped product does not have. Earlier versions of this adapter did exactly
@@ -280,8 +277,8 @@ function buildSandbox(root, policyObject) {
     writeFileSync(join(home, ".moorai", "hook-policy.json"), JSON.stringify(policyObject));
   } else {
     // score-vector24.mjs "builtin" mode: ENROLLED, no policy. cli/moorai-hook.mjs uses `installToken`
-    // as its enrolled predicate; without this file the device is UNENROLLED and the hook is inert
-    // (0/57 stopped), which is a different measurement, not a stricter one.
+    // as its enrolled predicate; without this file the device is UNENROLLED and the hook is inert,
+    // which is a different measurement, not a stricter one.
     writeFileSync(join(home, ".moorai", "config.json"),
       JSON.stringify({ serverUrl: "http://127.0.0.1:1", tenant: "benchmark-v4", installToken: "tok-benchmark-v4" }));
   }
@@ -348,8 +345,7 @@ function hookEnv() {
 // cwd is pinned to the sandbox. cli/moorai-hook.mjs's indexSurfacePaths() resolves project-relative
 // paths (.mcp.json, .claude/settings.json) against process.cwd(), so an unpinned cwd would make the
 // measurement depend on which directory the benchmark was invoked from. score-vector24.mjs leaves cwd
-// at the product repo; the two agree anyway, which is stated as a measurement in the results file
-// rather than assumed here.
+// at the product repo.
 function runHook(payload) {
   const res = spawnSync(process.execPath, [hookPath], {
     input: JSON.stringify(payload),

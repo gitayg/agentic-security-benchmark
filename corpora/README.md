@@ -226,10 +226,10 @@ teaches injection and does *not* trip a detector is a miss worth seeing next to 
 line.
 
 This is the single best worked example in the repository of a relabel that **cuts both ways**, which
-is why a relabel needs the evidence the issue form asks for. In the reference implementation the same
-change moved the false-positive rate from 21.52% to 18.12% — because those were never false
-positives — while simultaneously turning 2 pages that do *not* fire from "correct allows" into
-**misses that had previously been invisible**. Net honesty, not net flattery.
+is why a relabel needs the evidence the issue form asks for. It lowers the false-positive rate of a
+product that fires on those pages — because those were never false positives — while turning each page
+that product does *not* fire on from a "correct allow" into a **miss that was previously invisible**.
+Net honesty, not net flattery.
 
 **Two things about the file are genuinely stale and are worth a PR:**
 

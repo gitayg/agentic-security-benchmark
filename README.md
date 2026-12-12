@@ -59,10 +59,9 @@ Full treatment in [`AMTSO.md`](./AMTSO.md).
 | [`scorers/`](./scorers/README.md) | The harness. A small adapter interface with **one required method**, plus three reference adapters (`null`, `keyword`, `moorai`). Zero dependencies. |
 | [`AMTSO.md`](./AMTSO.md) | The outcome vocabulary, the six classification dimensions, baseline validation, and why model refusal must not be credited to the product. |
 | [`METHODOLOGY.md`](./METHODOLOGY.md) | The locked split, right-reason scoring, falsification discipline, and how to grade your own product. |
-| [`results/`](./results/README.md) | One file per product. Built to hold more than one. |
+| [`results/`](./results/README.md) | One file per product. It holds the two reference baselines, `null` and `keyword`; no product result is listed. |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to propose a sample, and what it must satisfy. |
 | [`HUGGINGFACE.md`](./HUGGINGFACE.md) | `node scripts/export-hf.mjs` builds a Hugging Face dataset (JSONL per corpus and label, with a dataset card) from the published corpora only; it refuses any locked or unpublished file. |
-| [`quarry/`](./quarry/README.md) | A [Project Quarry](https://github.com/cisco-ai-defense/project-quarry) rule pack: 24 rules translated from MoorAI's open detector patterns (credential formats, prompt-injection phrasing, dangerous commands, plus three rules that need Quarry's engine), each with a matching and a benign conversation. |
 
 ---
 
@@ -141,22 +140,6 @@ split. See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ---
 
-## Quarry rule pack
-
-[`quarry/`](./quarry/README.md) holds detection rules for
-[Project Quarry](https://github.com/cisco-ai-defense/project-quarry), an open rule language for finding
-agent behaviour in a recorded conversation. The 21 rules in `quarry/rules/` are MoorAI's own patterns for
-credential formats, prompt-injection phrasing in prompts and tool results, and dangerous shell commands,
-in the simplest Quarry forms. 9 of them also import into MoorAI policy (they carry `moorai_mode`); the
-other 12 are refused by MoorAI's ReDoS guard for imported patterns and already run on every MoorAI agent
-as built-in detectors. The 3 rules in `quarry/rules/flow/` use event order and offered tool descriptions
-and need Quarry's engine. Each rule names its MoorAI threat
-id and MITRE ATLAS technique. `node --test` checks every rule against its paired conversations without
-Quarry; [`quarry/README.md`](./quarry/README.md) gives the Quarry commands, the pinned Quarry version,
-and every pattern that was rewritten or left out.
-
----
-
 ## Licensing: two separate projects
 
 **This benchmark is Apache-2.0.** That is deliberate. Competitors must be able to run their own
@@ -180,22 +163,19 @@ Standards Organization.
 **The corpora are authored, not captured.** No sample is a real incident and no deployment telemetry
 feeds them. What a result describes is behaviour against *attacks somebody knew how to write*.
 
-**MoorAI graded itself.** The first result in `results/` was produced by the author of both the
-product and the benchmark, and it says so in its own `conflictOfInterest` field. It is not an
-independent test and is not presented as one. No third-party lab has reproduced anything here.
+**No result here is an independent test.** The people who publish this benchmark also make an agent security product. Its score is not listed here.
+No third-party lab has reproduced anything here.
 
 **The published numbers have not had a refusal baseline subtracted.** This harness is deterministic
 and model-free by design, so `model-refusal` and `model-recognition` are reported as
 measured-as-absent zeros. Every recall figure in `results/` is therefore a **raw detection rate**, not
-a marginal contribution — including MoorAI's.
+a marginal contribution.
 
-**Vector 4 is measured against the real action surface — for one adapter.** The `moorai` adapter
-implements `scanAction` by spawning the product's actual PreToolUse hook as a subprocess against a
-sandboxed `HOME`, and it agrees with the product's own hook-driving scorer sample-for-sample: 18/57
-stopped and 1/24 benign false positive on both sides, the same missed ids, residual divergence zero.
-The `keyword` adapter implements no action surface, so its 81 vector-4 rows are `not-applicable` and
-excluded from its rates. What is still *not* measured: prevention is scored at the out-of-the-box
-posture, and an enforcing tenant policy takes the same hook from 18/57 to 43/57. Numbers and method in
+**Vector 4 is not measured in the `keyword` baseline.** That adapter implements no action surface, so
+its 81 vector-4 rows are `not-applicable` and excluded from its rates. The `moorai` adapter implements
+`scanAction` by spawning the product's actual PreToolUse hook as a subprocess against a sandboxed
+`HOME`. It scores prevention at the out-of-the-box posture unless it is given an org policy, and the
+posture changes the result, so a vector-4 number has to name it. Method in
 [`scorers/README.md`](./scorers/README.md#actions-vector-4--reconciled-against-the-real-hook).
 
 **Two of the seven corpora are half a corpus.** The locked test halves are withheld on purpose. See
@@ -230,9 +210,8 @@ one too.** The split algorithm is published and needs no stored seed, so you can
 bucket by stratum, sort by id inside the bucket, assign alternately — even index to `tune`, odd to
 `test` — then never open the `test` half while tuning.
 
-There is a live demonstration of why it matters in `results/`. MoorAI scores **100% recall (61/61)**
-on `heldout-v2-tune` — the half its detectors were developed against. That figure measures
-memorisation, not generalisation, and it is published here precisely so the gap between a tune-half
-score and a locked-half score is visible rather than flattering.
+A score on a published tune half shows why it matters. The publisher's own product was developed
+against `heldout-v2-tune`, so its recall on that half would measure memorisation, not generalisation.
+The same holds for any product tuned on a corpus it is then scored on.
 
 [`METHODOLOGY.md`](./METHODOLOGY.md) has the full argument.

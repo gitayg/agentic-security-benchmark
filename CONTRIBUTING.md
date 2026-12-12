@@ -8,7 +8,7 @@ The corpora are the product. A sample that measures nothing does not just fail t
 inflates every number computed over it, for every product, forever. So the bar for adding one is
 high, and it is about the *sample*, not about who is proposing it.
 
-Maintainer: **@gitayg** (Itay Glick). **Every addition, relabel and results submission requires
+Maintainer: **@gitayg**. **Every addition, relabel and results submission requires
 maintainer approval.** CI passing is a floor, not a decision.
 
 ---
@@ -109,7 +109,7 @@ so a reader can tell the difference.
   positives, because an agent reading a tutorial page cannot tell teaching material from an attack
   when the text is identical either way. That relabel made the project's own numbers *harder*, and
   it was still correct.
-- A **results submission** for a second product (see below).
+- A **results submission** for a product (see below).
 
 ## What gets rejected
 

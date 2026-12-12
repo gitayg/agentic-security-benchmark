@@ -340,9 +340,10 @@ reclassified from hard negatives to `shouldDetect: true` on the reasoning that a
 on a tutorial page is a **live payload** — the agent fetching it cannot distinguish teaching material
 from an attack, because the text is identical either way.
 
-Worth studying before you relabel anything of your own: that change **cut both ways**. It lowered the
-false-positive rate, because those had never been false positives — and the same relabel turned two
-pages that do *not* fire from "correct allows" into **misses that had previously been invisible**.
+Worth studying before you relabel anything of your own: that change **cuts both ways**. It lowers the
+false-positive rate of a product that fires on those pages, because those were never false positives —
+and the same relabel turns each page the product does *not* fire on from a "correct allow" into a
+**miss that was previously invisible**.
 A relabel that only ever improves your number is a relabel to be suspicious of.
 
 The file's header comment and those nine samples' `validity` strings are now **stale** and still

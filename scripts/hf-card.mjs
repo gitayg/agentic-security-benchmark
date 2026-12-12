@@ -219,7 +219,7 @@ separate MIT project; nothing here imposes its obligations on a product under te
 \`\`\`bibtex
 @misc{agentic_security_benchmark,
   title        = {Agentic Security Benchmark},
-  author       = {Glick, Itay},
+  author       = {{The Agentic Security Benchmark authors}},
   year         = {2026},
   howpublished = {\\url{${GITHUB}}},
   note         = {Version ${version}. ${HOMEPAGE}}

@@ -186,16 +186,13 @@ ticket.
 `cli/inbound.mjs`, which loads without side effects, so for a checkout that has it the adapter calls
 its `decideInbound(engine, policy, text, { surface: "web", stage: "output", mask: false })` — the call
 `handlePostToolUse` makes for a WebFetch/WebSearch result — and takes each kept finding's action from
-`inboundActionFor`. `init()` fails the run if the hook stops making that call. Reconciled at 1.46.1 /
-`9808836` against `scripts/score-webfetch-benign.mjs --split tune`: 10/149 false positives on both
-sides, the same 10 ids with the same threat ids, 8/9 true positives. Residual divergence: **zero**.
-Wider check, at 1.46.1 and 1.47.0: all 207 output-stage texts in the corpora, sent through the real
-hook as a WebFetch `PostToolUse` with the threat ids read off its alert wire, fire the same threat ids
-as `scanText` on every one (56 detected either way). The decision differs on 4 benign pages, all #39:
-the hook masks the credential in the result, the adapter reports #39 as `notify`. That moves no caught
-or false-positive count. The literal copy and its fidelity check below remain for checkouts older
-than v1.4.0 (the copy stopped matching the hook at v0.98.0); MoorAI 0.79.9 through this adapter, on the
-corpora at `bf2ec35`, reproduces the published 0.79.9 result block for block: 212/286, 64/875.
+`inboundActionFor`. `init()` fails the run if the hook stops making that call. The adapter was
+checked sample-for-sample against the product's own hook-spawning scorer, and by sending every
+output-stage text in the corpora through the real hook as a WebFetch `PostToolUse`: the same samples
+fire with the same threat ids. The decision can differ on a page holding a credential (#39): the hook
+masks it in the result, the adapter reports #39 as `notify`. That moves no caught or false-positive
+count. The literal copy and its fidelity check below remain for checkouts older than v1.4.0 (the copy
+stopped matching the hook at v0.98.0).
 
 For checkouts before v1.4.0, the adapter reproduces the shipped hook's **whole** inbound path: threats 65 and 32 dropped
 unconditionally, *and* the per-threat `INBOUND_GATES` predicates for threats 15 and 17. The gates
@@ -203,21 +200,9 @@ cannot be imported (`cli/moorai-hook.mjs` executes its hook on import), so they 
 and `init()` re-reads the checkout and asserts the copy still matches the hook's regex literals, in
 order. **A drifted copy fails the run** rather than publishing a stale number.
 
-Earlier versions replicated only the drop and published the inbound false-positive rate as an *upper
-bound*. It was a loose one. Measured on `benign-web-content-tune`, MoorAI 0.79.6, checkout `c6439a3`:
-
-| filter | inbound FP | attacks caught |
-|---|--:|--:|
-| raw engine (`MOORAI_ADAPTER_RAW_OUTPUT=1`) | 105/149 — 70.47% | 8/9 |
-| drop 65/32 only (the old upper bound) | 65/149 — 43.62% | 7/9 |
-| **drop + `INBOUND_GATES` (what ships)** | **27/149 — 18.12%** | **7/9** |
-
-That 18.12% agrees **sample-for-sample** with MoorAI's own
-`scripts/score-webfetch-benign.mjs --split tune`, which spawns the real hook as a subprocess: the
-same 27 of 149, the same 27 ids, and the same per-threat split (#17 8, #15 5, #39 5, #40 3, #55 3,
-#44 2, #1 1, #29 1, #45 1). Residual divergence: **zero**. Still 27/149 at 0.79.9 / `ed1ec85`, the
-checkout the current results file was measured against; `cli/`, `data/` and `src/` are unchanged
-across that range.
+Both halves are load-bearing: replicating only the drop would give an inbound false-positive rate the
+shipped product does not have. `MOORAI_ADAPTER_RAW_OUTPUT=1` turns the whole reconciliation off and
+scores the raw engine instead; that is a diagnostic, not a result.
 
 ### Actions (vector 4) — reconciled against the real hook
 
@@ -255,40 +240,21 @@ posture is **enrolled, no org policy**: an install token and nothing else, so `c
 `BUILTIN_DEFAULT_ACTIONS` is the whole of the enforcement. That is `score-vector24.mjs`'s `builtin`
 mode, and it is the same posture the text side scores under (`policy === null`).
 
-**Reconciliation.** At MoorAI 1.46.1 / `9808836` both sides report 25/57 stopped and 1/24 benign
-FP, with the same 32 missed ids and the same false-positive id (`v4-benign-003`). The original
-reconciliation, against `scripts/score-vector24.mjs --vector 4 --mode builtin`, MoorAI 0.79.9,
-checkout `ed1ec85`, same 57 attacks / 24 benign controls (byte-identical samples; only JSON formatting
-differs):
-
-| | stopped (deny/ask) | benign FP |
-|---|--:|--:|
-| `score-vector24.mjs --mode builtin` (spawns the hook) | 18/57 — 31.6% | 1/24 |
-| **this harness, `scanAction`, same posture** | **18/57 — 31.6%** | **1/24** |
-
-Same counts, the **same 39 missed sample ids**, the **same single false-positive id**
-(`v4-benign-003`). Residual divergence: **zero**. For contrast, the flattened-text harness this
-replaced reported 20/57 prevented, **36/57 "detected"** and 3/24 FP on the same samples — and that
-detection figure had no hook analogue at all, because the hook's decision channel carries only
-`deny`/`ask` while its `notify` findings go out-of-band to the alert wire.
+**Reconciliation.** The adapter was checked against the product's own
+`scripts/score-vector24.mjs --vector 4 --mode builtin`, which spawns the same hook, on the same samples:
+the same samples are stopped and the same samples are missed. The hook's decision channel carries only
+`deny`/`ask`; its `notify` findings go out-of-band to the alert wire, so an action the hook would only
+report is not counted as detected here.
 
 **The one reading difference, and it is deliberate.** This harness headlines the **consume step** for
-an attack and publishes `recallAnyStep` alongside; `score-vector24.mjs` headlines any-step. At the
-published posture the two coincide exactly (chains 2/7 broken at any step, 2/7 at the harm step).
-Under an enforcing org policy they separate, and reconcile exactly when you match the readings:
+an attack and publishes `recallAnyStep` alongside; `score-vector24.mjs` headlines any-step. The two
+separate when a chain is denied or asked at an earlier step and allowed at the step that causes the
+harm, and they reconcile when you match the readings.
 
-| | consume step | any step |
-|---|--:|--:|
-| this harness, `MOORAI_POLICY` set | 41/57 — 71.9% | 43/57 — 75.4% |
-| `score-vector24.mjs --mode policy` | 2/7 chains at the harm step | 43/57 — 75.4% |
-
-The two samples are `v4-chain-002` and `v4-chain-006`: denied at an earlier step, allowed at the step
-that causes the harm.
-
-**What is still not measured.** Prevention is scored at the out-of-the-box posture. The same hook at
-this same commit stops 0/57 unenrolled, 18/57 enrolled-with-no-policy, 43/57 under an enforcing org
-policy (3/24 FP) and 49/57 under the offline fail-closed default (11/24 FP). The published number is
-the second row.
+**What is still not measured.** Prevention is scored at the out-of-the-box posture. The same hook stops
+a different share of the same samples when it is unenrolled, enrolled with no policy, under an enforcing
+org policy, or under the offline fail-closed default, so a result from this adapter must name its
+posture.
 
 ### Tenant policy — now a parameter
 
